@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}IND-04 Dataset & Statistics | Process Outlier Detection{% endblock %}
+
+{% block content %}
+<section class="hero-card reveal-item">
+  <span class="brand-badge">DATASET EXPLORER & IQR STATISTICS • {{ topic_id }}</span>
+  <h1 style="margin:0.55rem 0 0.25rem; font-size:1.7rem;">
+    Cleaned Subset & Statistical Breakdown (<code>{{ filter_expr }}</code>)
+  </h1>
+  <p style="color:#94a3b8; margin:0; font-size:0.9rem;">
+    Filter statistical rows by operation mode or metric, inspect cleaning counts, and review cleaned telemetry records.
+  </p>
+</section>
+
+{% if pipeline_error %}
+  <div class="flash-msg flash-danger reveal-item" style="margin-top:1.25rem;">
+    {{ pipeline_error }}
+  </div>
+{% endif %}
+
+{% if pipeline_data %}
+  {% set cs = pipeline_data.cleaning_summary %}
+  <section class="kpi-grid reveal-item">
+    <div class="kpi-card">
+      <div class="kpi-label">Filtered Before Cleaning</div>
+      <div class="kpi-value">{{ cs.filtered_before_clean }}</div>
+      <div class="kpi-sub"><code>{{ cs.filter_expr }}</code></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Duplicates Removed</div>
+      <div class="kpi-value">{{ cs.duplicates_removed }}</div>
+      <div class="kpi-sub">Exact duplicate rows dropped</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Negative Range Flags</div>
+      <div class="kpi-value">{{ cs.invalid_range_flagged }}</div>
+      <div class="kpi-sub">Flagged without silent deletion</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Final Cleaned Rows</div>
+      <div class="kpi-value">{{ cs.clean_rows }}</div>
+      <div class="kpi-sub">Missing core metric cells: {{ cs.missing_metric_values_dropped }}</div>
+    </div>
+  </section>
+
+  <!-- Filter Form -->
+  <section class="card-panel reveal-item">
+    <h2 style="margin:0 0 0.75rem; font-size:1.2rem;">Filter Statistical Summary</h2>
+    <form method="POST" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)) auto; gap:0.85rem; align-items:end;">
+      {{ form.hidden_tag() }}
+      <div class="form-group" style="margin-bottom:0;">
+        {{ form.operation_mode.label }}
+        {{ form.operation_mode(class="form-control") }}
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        {{ form.metric.label }}
+        {{ form.metric(class="form-control") }}
+      </div>
+      <button type="submit" class="btn-ghost btn-crimson" style="padding:0.65rem 1.15rem;">Apply Filter</button>
+    </form>
+
+    <div class="table-wrap" style="margin-top:1.15rem;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Mode</th>
+            <th>Metric</th>
+            <th>n</th>
+            <th>Mean</th>
+            <th>Median</th>
+            <th>Std (ddof=1)</th>
+            <th>Var (ddof=1)</th>
+            <th>IQR</th>
+            <th>Skewness</th>
+            <th>Lower Fence</th>
+            <th>Upper Fence</th>
+            <th>Outliers</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in filtered_rows %}
+            <tr>
+              <td><strong>{{ row.operation_mode }}</strong></td>
+              <td><code>{{ row.metric }}</code></td>
+              <td>{{ row.count }}</td>
+              <td>{{ row.mean }}</td>
+              <td>{{ row.median }}</td>
+              <td>{{ row.std }}</td>
+              <td>{{ row.variance }}</td>
+              <td>{{ row.iqr }}</td>
+              <td>{{ row.skewness }}</td>
+              <td>{{ row.lower_fence }}</td>
+              <td>{{ row.upper_fence }}</td>
+              <td><strong>{{ row.outliers }}</strong></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Cleaned Data Preview -->
+  <section class="card-panel reveal-item" style="margin-top:1.25rem;">
+    <h2 style="margin:0 0 0.25rem; font-size:1.2rem;">Cleaned Telemetry Preview (First 15 Rows)</h2>
+    <p style="color:#94a3b8; margin:0 0 0.5rem; font-size:0.86rem;">
+      Exported cleaned file: <code>data/cleaned_mch37_subset.csv</code> • Tables: <code>outputs/tables/</code>
+    </p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Machine_ID</th>
+            <th>Operation_Mode</th>
+            <th>Fault_Type</th>
+            <th>Temp (°C)</th>
+            <th>Vibration (mm/s)</th>
+            <th>Energy (kWh)</th>
+            <th>Throughput (units/hr)</th>
+            <th>Target_Class</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in preview_records %}
+            <tr>
+              <td>{{ rec.Machine_ID }}</td>
+              <td>{{ rec.Operation_Mode }}</td>
+              <td>{{ rec.Fault_Type }}</td>
+              <td>{{ "%.2f"|format(rec.Temperature_C) }}</td>
+              <td>{{ "%.3f"|format(rec.Vibration_mm_s) }}</td>
+              <td>{{ "%.2f"|format(rec.Energy_Consumption_kWh) }}</td>
+              <td>{{ "%.2f"|format(rec.Throughput_units_hr) }}</td>
+              <td>{{ rec.Target_Class }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Audit Log -->
+  <section class="card-panel reveal-item" style="margin-top:1.25rem;">
+    <h2 style="margin:0 0 0.5rem; font-size:1.15rem;">Your Recent Filter Audit Log</h2>
+    {% if recent_logs %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Timestamp (UTC)</th>
+              <th>Filter</th>
+              <th>Operation Mode</th>
+              <th>Metric</th>
+              <th>Flagged Outliers</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in recent_logs %}
+              <tr>
+                <td>{{ log.created_at.strftime("%Y-%m-%d %H:%M:%S") }}</td>
+                <td><code>{{ log.filter_expr }}</code></td>
+                <td>{{ log.operation_mode }}</td>
+                <td>{{ log.metric }}</td>
+                <td>{{ log.flagged_outliers }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="color:#94a3b8; margin:0; font-size:0.88rem;">
+        No filter actions logged yet. Submit the filter form above to record a run.
+      </p>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

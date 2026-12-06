@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Sign In | IND-04 Telemetry Lab{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+  <div class="pulse-ring"></div>
+  <div class="auth-card">
+    <span class="brand-badge">PROTECTED ACCESS</span>
+    <h2 style="margin:0.65rem 0 0.3rem;">Sign In to IND-04</h2>
+    <p style="color:#94a3b8; font-size:0.9rem; margin-top:0;">
+      Authenticate to view the <code>MCH_37</code> process outlier dashboard, statistical tables, and animations.
+    </p>
+
+    <form method="POST" novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        {{ form.username.label }}
+        {{ form.username(class="form-control", placeholder="Enter username or email") }}
+        {% for err in form.username.errors %}
+          <div class="error-text">{{ err }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        {{ form.password.label }}
+        {{ form.password(class="form-control", placeholder="Enter your password") }}
+        {% for err in form.password.errors %}
+          <div class="error-text">{{ err }}</div>
+        {% endfor %}
+      </div>
+
+      <button type="submit" class="btn-ghost btn-crimson" style="width:100%; justify-content:center; padding:0.68rem;">
+        Sign In to Research Dashboard
+      </button>
+    </form>
+
+    <p style="color:#94a3b8; font-size:0.86rem; margin-top:1.1rem; text-align:center;">
+      Need an engineer account?
+      <a href="{{ url_for('register') }}" style="color:#f87171; font-weight:600;">Create one here</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

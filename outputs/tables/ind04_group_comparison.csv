@@ -1,0 +1,3 @@
+group,count,temp_mean,vibration_mean,energy_mean,throughput_mean
+Active,130,72.271,1.913,49.437,17.737
+Non-Active,64,72.733,1.802,48.39,19.541

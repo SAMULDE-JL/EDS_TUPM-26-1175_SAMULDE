@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IND-04 (MCH_37): Mean Process Profile Across Operation Modes</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 12px;
+      background: #0f141c;
+      color: #e6edf3;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    .anim-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .anim-btn {
+      background: #dc2626;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .anim-btn.secondary {
+      background: #243044;
+      color: #e6edf3;
+    }
+    .anim-btn:hover {
+      opacity: 0.9;
+    }
+    #frameSlider {
+      flex: 1;
+      min-width: 140px;
+      accent-color: #ef4444;
+    }
+    .frame-label {
+      font-size: 12.5px;
+      color: #9fb0c7;
+      min-width: 115px;
+      text-align: right;
+    }
+    #chart {
+      width: 100%;
+      height: 360px;
+    }
+  </style>
+</head>
+<body>
+  <div class="anim-bar">
+    <button id="playPauseBtn" class="anim-btn" type="button">Pause</button>
+    <button id="resetBtn" class="anim-btn secondary" type="button">Reset</button>
+    <input id="frameSlider" type="range" min="0" max="3" value="0" />
+    <span id="frameReadout" class="frame-label">Mode Step 1/4</span>
+  </div>
+  <div id="chart"></div>
+
+  <script>
+    const traces = [{"type": "scatter", "mode": "lines+markers", "name": "Mean Temperature_C (\u00b0C)", "x": ["Active"], "y": [72.27], "line": {"color": "#ef4444", "width": 2.4}, "marker": {"color": "#ef4444", "size": 5}}, {"type": "scatter", "mode": "lines+markers", "name": "Mean Energy_Consumption_kWh (kWh)", "x": ["Active"], "y": [49.44], "line": {"color": "#f59e0b", "width": 2.4}, "marker": {"color": "#f59e0b", "size": 5}}, {"type": "scatter", "mode": "lines+markers", "name": "Mean Throughput_units_hr (units/hr)", "x": ["Active"], "y": [17.74], "line": {"color": "#38bdf8", "width": 2.4}, "marker": {"color": "#38bdf8", "size": 5}}];
+    const frames = [{"label": "Mode Step 1/4", "x": ["Active"], "series": {"Mean Temperature_C (\u00b0C)": [72.27], "Mean Energy_Consumption_kWh (kWh)": [49.44], "Mean Throughput_units_hr (units/hr)": [17.74]}}, {"label": "Mode Step 2/4", "x": ["Active", "Fault"], "series": {"Mean Temperature_C (\u00b0C)": [72.27, 75.39], "Mean Energy_Consumption_kWh (kWh)": [49.44, 50.13], "Mean Throughput_units_hr (units/hr)": [17.74, 21.57]}}, {"label": "Mode Step 3/4", "x": ["Active", "Fault", "Idle"], "series": {"Mean Temperature_C (\u00b0C)": [72.27, 75.39, 73.89], "Mean Energy_Consumption_kWh (kWh)": [49.44, 50.13, 47.82], "Mean Throughput_units_hr (units/hr)": [17.74, 21.57, 19.09]}}, {"label": "Mode Step 4/4", "x": ["Active", "Fault", "Idle", "Maintenance"], "series": {"Mean Temperature_C (\u00b0C)": [72.27, 75.39, 73.89, 70.14], "Mean Energy_Consumption_kWh (kWh)": [49.44, 50.13, 47.82, 48.61], "Mean Throughput_units_hr (units/hr)": [17.74, 21.57, 19.09, 19.48]}}];
+    const layout = {"paper_bgcolor": "#0f141c", "plot_bgcolor": "#161d28", "font": {"color": "#e6edf3", "family": "Segoe UI, Arial, sans-serif"}, "title": {"text": "IND-04 (MCH_37): Mean Process Profile Across Operation Modes", "font": {"size": 15, "color": "#f8fafc"}}, "xaxis": {"title": "Operation Mode", "gridcolor": "rgba(148, 163, 184, 0.16)", "zerolinecolor": "rgba(148, 163, 184, 0.25)"}, "yaxis": {"title": "Group Mean Value", "range": [13.127999999999997, 80.002], "gridcolor": "rgba(148, 163, 184, 0.16)", "zerolinecolor": "rgba(148, 163, 184, 0.25)"}, "legend": {"orientation": "h", "y": -0.2}, "margin": {"t": 50, "r": 24, "b": 70, "l": 58}};
+
+    Plotly.newPlot("chart", traces, layout, {responsive: true, displaylogo: false});
+
+    let currentIdx = 0;
+    let playing = true;
+    let timer = null;
+
+    const slider = document.getElementById("frameSlider");
+    const readout = document.getElementById("frameReadout");
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    function renderFrame(idx) {
+      currentIdx = Math.max(0, Math.min(idx, frames.length - 1));
+      const f = frames[currentIdx];
+      const names = Object.keys(f.series);
+      const xArr = names.map(() => f.x);
+      const yArr = names.map((n) => f.series[n]);
+      Plotly.update("chart", { x: xArr, y: yArr }, {}, names.map((_, i) => i));
+      slider.value = String(currentIdx);
+      readout.textContent = f.label;
+    }
+
+    function startLoop() {
+      stopLoop();
+      playing = true;
+      playPauseBtn.textContent = "Pause";
+      timer = setInterval(() => {
+        const nextIdx = (currentIdx + 1) % frames.length;
+        renderFrame(nextIdx);
+      }, 260);
+    }
+
+    function stopLoop() {
+      playing = false;
+      playPauseBtn.textContent = "Play";
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+    }
+
+    playPauseBtn.addEventListener("click", () => {
+      if (playing) {
+        stopLoop();
+      } else {
+        startLoop();
+      }
+    });
+
+    resetBtn.addEventListener("click", () => {
+      stopLoop();
+      renderFrame(0);
+    });
+
+    slider.addEventListener("input", (e) => {
+      stopLoop();
+      renderFrame(parseInt(e.target.value, 10));
+    });
+
+    startLoop();
+  </script>
+</body>
+</html>

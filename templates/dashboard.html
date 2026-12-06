@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}IND-04 Research Dashboard | Process Outlier Detection{% endblock %}
+
+{% block content %}
+<section class="hero-card reveal-item">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+    <div>
+      <span class="brand-badge">PROTECTED RESEARCH DASHBOARD • {{ topic_id }}</span>
+      <h1 style="margin:0.55rem 0 0.25rem; font-size:1.75rem;">
+        Process Outlier Detection — <code>{{ filter_expr }}</code>
+      </h1>
+      <p style="color:#94a3b8; margin:0; font-size:0.92rem;">
+        1.5 × IQR anomaly screening, sample statistics (<code>ddof=1</code>), and interactive telemetry visuals.
+      </p>
+    </div>
+
+    <form action="{{ url_for('run_analysis') }}" method="POST" data-refresh-pipeline="true">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="btn-ghost btn-crimson">Run / Refresh Analysis</button>
+    </form>
+  </div>
+</section>
+
+{% if pipeline_error %}
+  <div class="flash-msg flash-danger reveal-item" style="margin-top:1.25rem;">
+    <strong>Pipeline Notice:</strong> {{ pipeline_error }}
+  </div>
+{% endif %}
+
+{% if pipeline_data %}
+  <section class="kpi-grid reveal-item">
+    <div class="kpi-card">
+      <div class="kpi-label">Raw Dataset Rows</div>
+      <div class="kpi-value">{{ pipeline_data.raw_rows }}</div>
+      <div class="kpi-sub"><code>smart_manufacturing_dataset.csv</code></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Filtered & Cleaned Rows</div>
+      <div class="kpi-value">{{ pipeline_data.clean_rows }}</div>
+      <div class="kpi-sub">Filter: <code>{{ pipeline_data.filter_expr }}</code></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Flagged IQR Outliers</div>
+      <div class="kpi-value">{{ pipeline_data.total_outliers }}</div>
+      <div class="kpi-sub">{{ pipeline_data.overall_outlier_pct }}% of metric-mode cells</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Variance / Std Basis</div>
+      <div class="kpi-value">Sample (ddof=1)</div>
+      <div class="kpi-sub">Active vs. Non-Active groups</div>
+    </div>
+  </section>
+
+  <!-- 3 Static Graphs -->
+  <section class="card-panel reveal-item" style="margin-top:1.25rem;">
+    <div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:0.5rem;">
+      <div>
+        <h2 style="margin:0; font-size:1.3rem;">Static Diagnostic Visualizations (3 Required)</h2>
+        <p style="color:#94a3b8; margin:0.25rem 0 0; font-size:0.88rem;">
+          Generated from the cleaned <code>MCH_37</code> subset; statistical outliers indicate unusual spread rather than confirmed physical faults.
+        </p>
+      </div>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <a href="{{ url_for('serve_protected_output', folder='static', filename='ind04_boxplot.png') }}" class="btn-ghost" target="_blank">Boxplot File</a>
+        <a href="{{ url_for('serve_protected_output', folder='static', filename='ind04_outlier_counts.png') }}" class="btn-ghost" target="_blank">Outlier Bars File</a>
+        <a href="{{ url_for('serve_protected_output', folder='static', filename='ind04_correlation_heatmap.png') }}" class="btn-ghost" target="_blank">Heatmap File</a>
+      </div>
+    </div>
+
+    <div class="chart-grid">
+      <div class="chart-box">
+        <img src="{{ url_for('static', filename=pipeline_data.visuals.boxplot) }}" alt="Boxplot of Temperature across Operation Modes" />
+        <p style="color:#94a3b8; font-size:0.82rem; margin:0.6rem 0 0;">
+          <strong>Figure 1 (Boxplot):</strong> Compares temperature (°C) distributions and extreme points across <code>Operation_Mode</code> classes.
+        </p>
+      </div>
+      <div class="chart-box">
+        <img src="{{ url_for('static', filename=pipeline_data.visuals.outlier_counts) }}" alt="Flagged IQR Outliers by Metric" />
+        <p style="color:#94a3b8; font-size:0.82rem; margin:0.6rem 0 0;">
+          <strong>Figure 2 (Outlier Counts):</strong> Total 1.5 × IQR flagged observations summed across operation modes for each core process variable.
+        </p>
+      </div>
+      <div class="chart-box">
+        <img src="{{ url_for('static', filename=pipeline_data.visuals.correlation_heatmap) }}" alt="Pearson Correlation Heatmap" />
+        <p style="color:#94a3b8; font-size:0.82rem; margin:0.6rem 0 0;">
+          <strong>Figure 3 (Correlation Heatmap):</strong> Pairwise Pearson correlation (<em>r</em>) across the six core telemetry variables on <code>MCH_37</code>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 Interactive Data Animations -->
+  <section class="card-panel reveal-item" style="margin-top:1.35rem;">
+    <div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:0.5rem;">
+      <div>
+        <h2 style="margin:0; font-size:1.3rem;">Interactive Data Animations (2 Required)</h2>
+        <p style="color:#94a3b8; margin:0.25rem 0 0; font-size:0.88rem;">
+          Use <strong>Play</strong>, <strong>Pause</strong>, <strong>Reset</strong>, or the frame slider inside each visualization to inspect sequential and mode-level progression.
+        </p>
+      </div>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <a href="{{ url_for('serve_protected_output', folder='animations', filename='ind04_telemetry_progression.html') }}" class="btn-ghost" target="_blank">Open Animation 1</a>
+        <a href="{{ url_for('serve_protected_output', folder='animations', filename='ind04_mode_comparison_frames.html') }}" class="btn-ghost" target="_blank">Open Animation 2</a>
+      </div>
+    </div>
+
+    <div class="chart-grid" style="grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));">
+      <div>
+        <iframe
+          class="anim-frame"
+          src="{{ url_for('static', filename=pipeline_data.visuals.anim_telemetry) }}"
+          title="Cumulative Telemetry Progression Animation"
+          loading="lazy"
+        ></iframe>
+        <p style="color:#94a3b8; font-size:0.82rem; margin:0.55rem 0 0;">
+          <strong>Animation 1 (Cumulative Observation Sequence):</strong> Steps through ordered <code>MCH_37</code> records for <code>Temperature_C</code> (°C) and <code>Vibration_mm_s</code> (mm/s).
+        </p>
+      </div>
+
+      <div>
+        <iframe
+          class="anim-frame"
+          src="{{ url_for('static', filename=pipeline_data.visuals.anim_modes) }}"
+          title="Operation Mode Mean Comparison Animation"
+          loading="lazy"
+        ></iframe>
+        <p style="color:#94a3b8; font-size:0.82rem; margin:0.55rem 0 0;">
+          <strong>Animation 2 (Operation Mode Progression):</strong> Advances across operation modes to compare mean temperature (°C), energy (kWh), and throughput (units/hr).
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Group Comparison Table -->
+  <section class="card-panel reveal-item" style="margin-top:1.35rem;">
+    <h2 style="margin:0 0 0.25rem; font-size:1.25rem;">Group Comparison: Active vs. Non-Active (<code>MCH_37</code>)</h2>
+    <p style="color:#94a3b8; margin:0 0 0.5rem; font-size:0.88rem;">
+      Compares sample means across operating states with units shown in each column header.
+    </p>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Operating Group</th>
+            <th>Sample Count (n)</th>
+            <th>Mean Temp (°C)</th>
+            <th>Mean Vibration (mm/s)</th>
+            <th>Mean Energy (kWh)</th>
+            <th>Mean Throughput (units/hr)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for grp in pipeline_data.group_comparison %}
+            <tr>
+              <td><strong>{{ grp.group }}</strong></td>
+              <td>{{ grp.count }}</td>
+              <td>{{ grp.temp_mean }}</td>
+              <td>{{ grp.vibration_mean }}</td>
+              <td>{{ grp.energy_mean }}</td>
+              <td>{{ grp.throughput_mean }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}
